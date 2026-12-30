@@ -1,0 +1,31 @@
+name: Check manga
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: monitor
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r monitor/requirements.txt
+      - run: python monitor/scripts/check.py
+        env:
+          SOURCES: ${{ secrets.SOURCES }}
+          PASSPHRASE: ${{ secrets.PASSPHRASE }}
+      - name: Commit and redeploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet data/releases.json && exit 0
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "Update releases" data/releases.json
+          git pull --rebase && git push
+          gh workflow run deploy.yml --ref "$GITHUB_REF_NAME"

@@ -1,0 +1,5 @@
+node_modules
+dist
+my-manga*.json
+sources*.json
+__pycache__
